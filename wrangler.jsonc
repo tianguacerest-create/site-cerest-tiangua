@@ -19,6 +19,16 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cerest-agenda",
+      "database_id": "9385e9e9-f314-4ac8-81ec-295c61318b0a"
+    }
+  ],
+  "vars": {
+    "ADMIN_USERNAME": "cerest.tiangua"
+  },
   "observability": {
     "enabled": true
   }
