@@ -30,7 +30,21 @@ function dateKey(date: Date) {
 export default function AgendaCalendar() {
   const today = new Date();
   const [visibleMonth, setVisibleMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
-  const [selectedDate, setSelectedDate] = useState(() => dateKey(today));\n  const [events, setEvents] = useState<AgendaEvent[]>([]);\n\n  useEffect(() => {\n    let active = true;\n    const month = `${visibleMonth.getFullYear()}-${String(visibleMonth.getMonth() + 1).padStart(2, "0")}`;\n    const load = () => fetch(`/api/agenda?month=${month}`, { cache: "no-store" })\n      .then(response => response.ok ? response.json() : Promise.reject(new Error("Falha ao carregar agenda")))\n      .then(data => { if (active) setEvents(data.events ?? []); })\n      .catch(() => { if (active) setEvents([]); });\n    load();\n    const interval = window.setInterval(load, 60000);\n    window.addEventListener("focus", load);\n    return () => { active = false; window.clearInterval(interval); window.removeEventListener("focus", load); };\n  }, [visibleMonth]);
+  const [selectedDate, setSelectedDate] = useState(() => dateKey(today));
+  const [events, setEvents] = useState<AgendaEvent[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const month = `${visibleMonth.getFullYear()}-${String(visibleMonth.getMonth() + 1).padStart(2, "0")}`;
+    const load = () => fetch(`/api/agenda?month=${month}`, { cache: "no-store" })
+      .then(response => response.ok ? response.json() : Promise.reject(new Error("Falha ao carregar agenda")))
+      .then(data => { if (active) setEvents(data.events ?? []); })
+      .catch(() => { if (active) setEvents([]); });
+    load();
+    const interval = window.setInterval(load, 60000);
+    window.addEventListener("focus", load);
+    return () => { active = false; window.clearInterval(interval); window.removeEventListener("focus", load); };
+  }, [visibleMonth]);
 
   const days = useMemo(() => {
     const firstWeekday = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1).getDay();
@@ -47,7 +61,7 @@ export default function AgendaCalendar() {
     const grouped = new Map<string, AgendaEvent[]>();
     for (const event of events) grouped.set(event.date, [...(grouped.get(event.date) ?? []), event]);
     return grouped;
-  }, []);
+  }, [events]);
 
   const selectedEvents = eventsByDate.get(selectedDate) ?? [];
   const selectedDateObject = new Date(
