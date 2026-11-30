@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 const links = [
   ["/sobre", "O CEREST"],
+  ["/agenda", "Agenda"],
   ["/servicos", "Áreas de atuação"],
   ["/educacao", "Educação em saúde"],
   ["/downloads", "Downloads"],
