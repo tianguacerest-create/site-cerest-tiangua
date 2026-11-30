@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import styles from "./agenda.module.css";
 
 type AgendaEvent = {
@@ -30,7 +30,7 @@ function dateKey(date: Date) {
 export default function AgendaCalendar() {
   const today = new Date();
   const [visibleMonth, setVisibleMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
-  const [selectedDate, setSelectedDate] = useState(() => dateKey(today));
+  const [selectedDate, setSelectedDate] = useState(() => dateKey(today));\n  const [events, setEvents] = useState<AgendaEvent[]>([]);\n\n  useEffect(() => {\n    let active = true;\n    const month = `${visibleMonth.getFullYear()}-${String(visibleMonth.getMonth() + 1).padStart(2, "0")}`;\n    const load = () => fetch(`/api/agenda?month=${month}`, { cache: "no-store" })\n      .then(response => response.ok ? response.json() : Promise.reject(new Error("Falha ao carregar agenda")))\n      .then(data => { if (active) setEvents(data.events ?? []); })\n      .catch(() => { if (active) setEvents([]); });\n    load();\n    const interval = window.setInterval(load, 60000);\n    window.addEventListener("focus", load);\n    return () => { active = false; window.clearInterval(interval); window.removeEventListener("focus", load); };\n  }, [visibleMonth]);
 
   const days = useMemo(() => {
     const firstWeekday = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1).getDay();
