@@ -25,13 +25,27 @@ timeout \
   "${SITES_BUILD_TIMEOUT:-3m}" \
   "${vinext}" build
 
-# Cloudflare serves public assets reliably by stable names. Vinext emits the
-# application stylesheet with a content hash, so also expose a stable fallback
-# used by the root layout. This prevents an unstyled page when the deployment
-# HTML and asset manifest are cached at different moments.
-stylesheet="$(find "${SITES_PROJECT_ROOT}/dist/client/assets" -maxdepth 1 -type f -name '*.css' -print -quit)"
-if [[ -z "${stylesheet}" ]]; then
+# Vinext may emit more than one stylesheet (for example, the global site CSS
+# and CSS modules used by individual routes). The root layout references this
+# stable path as a fallback, so it must contain ALL emitted styles, not an
+# arbitrary first file. Concatenate the generated CSS files deterministically.
+assets_directory="${SITES_PROJECT_ROOT}/dist/client/assets"
+styles_output="${SITES_PROJECT_ROOT}/dist/client/styles.css"
+if [[ ! -d "${assets_directory}" ]]; then
+  echo "Compiled assets directory is missing: ${assets_directory}" >&2
+  exit 69
+fi
+
+mapfile -d '' stylesheets < <(find "${assets_directory}" -maxdepth 1 -type f -name '*.css' -print0 | sort -z)
+if [[ "${#stylesheets[@]}" -eq 0 ]]; then
   echo "No compiled stylesheet was produced." >&2
   exit 69
 fi
-cp "${stylesheet}" "${SITES_PROJECT_ROOT}/dist/client/styles.css"
+
+: > "${styles_output}"
+for stylesheet in "${stylesheets[@]}"; do
+  cat "${stylesheet}" >> "${styles_output}"
+  printf '\n' >> "${styles_output}"
+done
+
+echo "Combined ${#stylesheets[@]} stylesheet(s) into dist/client/styles.css."
